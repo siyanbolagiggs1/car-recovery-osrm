@@ -16,7 +16,15 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends curl osmium-tool ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /data
-RUN curl -fL -o england-latest.osm.pbf https://download.geofabrik.de/europe/great-britain/england-latest.osm.pbf
+
+# --retry/-C- guard against transient network drops; the explicit size + `osmium fileinfo`
+# check fails fast with a clear message if the download is truncated/corrupted, instead of
+# letting a bad file reach `osmium extract` where it produces a confusing protobuf error.
+RUN curl -fL --retry 5 --retry-delay 5 -o england-latest.osm.pbf \
+        https://download.geofabrik.de/europe/great-britain/england-latest.osm.pbf && \
+    ls -lh england-latest.osm.pbf && \
+    osmium fileinfo england-latest.osm.pbf
+
 # Bounding box (lon,lat: left,bottom,right,top) centered on Huyton, Merseyside (~53.4083,-2.8438),
 # ~40 mile radius - covers the full daily-coverage list above with buffer for routing edges.
 RUN osmium extract --bbox -3.85,52.80,-1.85,54.00 -o region.osm.pbf england-latest.osm.pbf --overwrite
