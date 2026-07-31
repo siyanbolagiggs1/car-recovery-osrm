@@ -5,12 +5,17 @@
 # Crosby, Ormskirk, Maghull, Southport, Warrington, Widnes, Runcorn, Frodsham, Ellesmere Port,
 # Chester, Birkenhead, Wallasey, Stretford, Wigan, Skelmersdale, plus "all towns within 30
 # miles". A ~40-mile-radius bounding box around Huyton covers every one of those with margin,
-# and keeps the extract small enough to preprocess and run on a free-tier host - a full
+# and keeps the *preprocessed* extract small enough to run on a free-tier host - a full
 # Great Britain extract would need several GB of RAM to partition/customize, which pushes
 # this onto a paid hosting tier. Outside this box, the backend's ETA computation simply fails
 # gracefully (eta_minutes is omitted) - live location tracking itself is unaffected either way.
+#
+# Note: Geofabrik no longer publishes separate England/Scotland/Wales sub-region files (their
+# great-britain.html page only lists the combined extract now), so this downloads the full
+# Great Britain PBF (~2.1GB) and crops it down to the bbox below in this same build stage -
+# only the small cropped result carries forward into the OSRM preprocessing stage.
 
-# --- Stage 1: download the England extract and crop to the service area ---
+# --- Stage 1: download the Great Britain extract and crop to the service area ---
 FROM debian:bookworm-slim AS crop
 RUN apt-get update && \
     apt-get install -y --no-install-recommends curl osmium-tool ca-certificates && \
@@ -20,14 +25,14 @@ WORKDIR /data
 # --retry/-C- guard against transient network drops; the explicit size + `osmium fileinfo`
 # check fails fast with a clear message if the download is truncated/corrupted, instead of
 # letting a bad file reach `osmium extract` where it produces a confusing protobuf error.
-RUN curl -fL --retry 5 --retry-delay 5 -o england-latest.osm.pbf \
-        https://download.geofabrik.de/europe/great-britain/england-latest.osm.pbf && \
-    ls -lh england-latest.osm.pbf && \
-    osmium fileinfo england-latest.osm.pbf
+RUN curl -fL --retry 5 --retry-delay 5 -o great-britain-latest.osm.pbf \
+        https://download.geofabrik.de/europe/great-britain-latest.osm.pbf && \
+    ls -lh great-britain-latest.osm.pbf && \
+    osmium fileinfo great-britain-latest.osm.pbf
 
 # Bounding box (lon,lat: left,bottom,right,top) centered on Huyton, Merseyside (~53.4083,-2.8438),
 # ~40 mile radius - covers the full daily-coverage list above with buffer for routing edges.
-RUN osmium extract --bbox -3.85,52.80,-1.85,54.00 -o region.osm.pbf england-latest.osm.pbf --overwrite
+RUN osmium extract --bbox -3.85,52.80,-1.85,54.00 -o region.osm.pbf great-britain-latest.osm.pbf --overwrite
 
 # --- Stage 2: OSRM preprocessing (car profile, MLD algorithm) at build time ---
 FROM ghcr.io/project-osrm/osrm-backend AS prep

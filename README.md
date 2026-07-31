@@ -17,8 +17,10 @@ Birkenhead, Wallasey, Stretford, Wigan, Skelmersdale, and all towns within 30 mi
 
 Implemented as a ~40-mile-radius bounding box centered on Huyton
 (`-3.85,52.80,-1.85,54.00` in `left,bottom,right,top` lon/lat), cropped out of Geofabrik's
-England extract at Docker build time. See the comment block at the top of the `Dockerfile`
-for the reasoning.
+Great Britain extract at Docker build time (Geofabrik no longer publishes separate
+England/Scotland/Wales files, only the combined GB extract — hence downloading the larger
+~2.1GB file and cropping down, rather than starting from a smaller pre-split one). See the
+comment block at the top of the `Dockerfile` for the full reasoning.
 
 **Outside this area**, routing requests fail (no route found) and the backend's ETA
 computation degrades gracefully — `eta_minutes` is simply omitted from that customer's
@@ -27,7 +29,8 @@ location updates. Live location tracking itself has no dependency on this servic
 ## How it works
 
 Three-stage Docker build:
-1. Download the England `.osm.pbf` extract, crop it to the bounding box above (`osmium-tool`).
+1. Download the Great Britain `.osm.pbf` extract (~2.1GB), crop it to the bounding box above
+   (`osmium-tool`) — only the small cropped result carries into the next stage.
 2. Run OSRM's `osrm-extract` → `osrm-partition` → `osrm-customize` against the cropped file
    (car profile, MLD algorithm) — all at **build time**, so the running container only ever
    has to serve, not preprocess.
