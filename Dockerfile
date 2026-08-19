@@ -47,4 +47,11 @@ FROM ghcr.io/project-osrm/osrm-backend
 WORKDIR /data
 COPY --from=prep /data/region.osrm* .
 EXPOSE 5000
-CMD ["osrm-routed", "--algorithm", "mld", "region.osrm"]
+# --mmap: memory-map the preprocessed graph files instead of osrm-routed's default of loading
+# them fully into resident RAM. The OS pages in only the parts a given route query actually
+# touches. Costs a bit of latency on cold lookups, which is irrelevant here - ETA is recomputed
+# at most once per 15s per session (see car-recovery-backend's ws hub), nowhere near a hot path.
+# This is what actually keeps the droplet-hosted instance's RAM usage down, not the MLD
+# algorithm choice alone - MLD only shrinks the *preprocessed* data vs. CH, it doesn't change
+# osrm-routed's default of loading whatever it has fully into RAM.
+CMD ["osrm-routed", "--algorithm", "mld", "--mmap", "region.osrm"]
