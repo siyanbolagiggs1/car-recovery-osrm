@@ -54,4 +54,4 @@ EXPOSE 5000
 # This is what actually keeps the droplet-hosted instance's RAM usage down, not the MLD
 # algorithm choice alone - MLD only shrinks the *preprocessed* data vs. CH, it doesn't change
 # osrm-routed's default of loading whatever it has fully into RAM.
-CMD ["osrm-routed", "--algorithm", "mld", "--mmap", "region.osrm"]
+CMD ["osrm-routed", "--algorithm", "mld", "--mmap=1", "region.osrm"]

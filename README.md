@@ -34,7 +34,7 @@ Three-stage Docker build:
 2. Run OSRM's `osrm-extract` → `osrm-partition` → `osrm-customize` against the cropped file
    (car profile, MLD algorithm) — all at **build time**, so the running container only ever
    has to serve, not preprocess.
-3. Runtime image runs `osrm-routed --algorithm mld --mmap` on port 5000. `--mmap` memory-maps
+3. Runtime image runs `osrm-routed --algorithm mld --mmap=1` on port 5000. `--mmap` memory-maps
    the preprocessed graph files instead of `osrm-routed`'s default of loading them fully into
    resident RAM — the OS pages in only what a given query touches. This is the main lever for
    keeping RAM usage down on a memory-constrained host (e.g. a DigitalOcean droplet sized for
